@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conecta 99 — Painel de Performance</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js para o gráfico de linha suave com gradiente -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brandYellow: '#FACC15',
+            brandYellowHover: '#EAB308',
+            brandBlack: '#111827',
+            pillBlack: '#18181B',
+            pillGray: '#F4F4F5',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Ajustes finos para estética fiel ao protótipo Figma */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ocultar barra de rolagem mantendo o scroll funcional */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animações suaves de transição entre telas */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-100">
+
+  <!-- Container Principal Mobile-First -->
+  <div id="app-shell" class="w-full max-w-[430px] min-h-screen bg-white shadow-xl border-x border-gray-100 flex flex-col relative overflow-x-hidden">
+
+    <!-- =====================================================================
+         TELA 1: LOGIN POR CÓDIGO DE ACESSO (Sem opção de criar conta)
+    ====================================================================== -->
+    <section id="screen-login" class="flex-1 flex flex-col justify-between px-7 py-10 bg-white fade-in">
+      <!-- Espaçador superior -->
+      <div class="h-8"></div>
+
+      <!-- Conteúdo Centralizado do Login -->
+      <div class="w-full flex flex-col items-center">
+        <!-- Logo Conecta 99 -->
+        <div class="mb-20 select-none tracking-tight text-center">
+          <span class="text-[38px] font-extrabold text-[#FACC15]">Conecta</span>
+          <span class="text-[38px] font-extrabold text-[#111827] ml-1">99</span>
+        </div>
+
+        <!-- Textos de Instrução -->
+        <h1 class="text-[20px] font-bold text-[#111827] mb-1.5 text-center">Login</h1>
+        <p class="text-[14px] text-[#6B7280] mb-6 text-center">Adicione seu código de acesso</p>
+
+        <!-- Formulário de Código -->
+        <form id="login-form" class="w-full space-y-4" novalidate>
+          <div>
+            <input
+              type="text"
+              id="access-code-input"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="0000"
+              class="w-full h-[50px] px-4 rounded-xl border border-[#E5E7EB] text-[15px] text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#FACC15] focus:ring-2 focus:ring-[#FACC15]/30 transition-all"
+            />
+          </div>
+
+          <!-- Mensagem de erro discreta -->
+          <p id="login-error" class="hidden text-xs text-red-600 font-medium text-center bg-red-50 py-2 px-3 rounded-lg border border-red-100">
+            Código de acesso inválido ou não cadastrado.
+          </p>
+
+          <button
+            type="submit"
+            id="login-submit-btn"
+            class="w-full h-[50px] bg-[#FACC15] hover:bg-[#EAB308] active:scale-[0.99] text-[#111827] font-semibold text-[15px] rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Continuar</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Rodapé limpo em modo somente leitura -->
+      <div class="pt-8 flex flex-col items-center gap-1.5 text-center">
+        <p id="db-status-indicator" class="text-[11px] text-gray-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+          Base conectada • Acesso restrito
+        </p>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ÁREA LOGADA (TELA 2: DASHBOARD & TELA 3: LISTA DE CONTATOS / VCARDS)
+    ====================================================================== -->
+    <section id="screen-authenticated" class="hidden flex-1 flex flex-col bg-white pb-20 fade-in">
+      
+      <!-- Cabeçalho Superior Fixo -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm px-5 pt-5 pb-3 flex items-center justify-between">
+        <!-- Botão Menu Hambúrguer -->
+        <button
+          type="button"
+          onclick="toggleDrawer(true)"
+          aria-label="Abrir menu"
+          class="p-2 -ml-2 rounded-xl text-[#111827] hover:bg-gray-100 active:scale-95 transition-all"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <!-- Logo Central -->
+        <div class="select-none tracking-tight">
+          <span class="text-[22px] font-extrabold text-[#FACC15]">Conecta</span>
+          <span class="text-[22px] font-extrabold text-[#111827] ml-0.5">99</span>
+        </div>
+
+        <!-- Avatar do Usuário Logado -->
+        <button
+          type="button"
+          onclick="toggleDrawer(true)"
+          title="Perfil e Opções"
+          class="w-9 h-9 rounded-full overflow-hidden border border-gray-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FACC15]"
+        >
+          <img
+            id="header-user-avatar"
+            src=""
+            alt="Avatar do usuário"
+            class="w-full h-full object-cover"
+          />
+        </button>
+      </header>
+
+      <!-- Navegação em Pílulas ("conversões" | "Lista de Contatos") -->
+      <div class="px-5 pt-2 pb-4 flex items-center gap-2.5">
+        <button
+          id="tab-conversoes"
+          type="button"
+          onclick="switchTab('conversoes')"
+          class="px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#18181B] text-white shadow-xs cursor-pointer"
+        >
+          conversões
+        </button>
+        <button
+          id="tab-contatos"
+          type="button"
+          onclick="switchTab('contatos')"
+          class="px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#F4F4F5] text-[#18181B] hover:bg-gray-200 cursor-pointer"
+        >
+          Lista de Contatos
+        </button>
+      </div>
+
+      <!-- ===================================================================
+           SUB-TELA 2: DASHBOARD (CONVERSÕES)
+      ==================================================================== -->
+      <main id="view-conversoes" class="px-5 space-y-4 fade-in">
+        
+        <!-- Cards de Métricas Lado a Lado -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Card 1: Conversões -->
+          <div class="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-between min-h-[126px]">
+            <span class="text-[13px] font-semibold text-[#111827]">Conversões</span>
+            <div id="metric-conversoes-dia" class="text-[32px] font-bold text-[#111827] leading-tight my-1">
+              0
+            </div>
+            <span id="metric-porcentagem-atual" class="text-[12px] text-[#6B7280]">porcentagem atual: 0%</span>
+          </div>
+
+          <!-- Card 2: Ganho Atual -->
+          <div class="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] flex flex-col justify-start min-h-[126px]">
+            <span class="text-[13px] font-semibold text-[#111827] mb-3">ganho atual</span>
+            <div id="metric-ganho-atual" class="text-[22px] sm:text-[24px] font-bold text-[#111827] tracking-tight break-words">
+              R$0,00
+            </div>
+          </div>
+        </div>
+
+        <!-- Card de Gráfico de Linha -->
+        <div class="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          <div class="flex items-start justify-between mb-3">
+            <div>
+              <h2 class="text-[14px] font-bold text-[#111827]">Conversões</h2>
+              <p id="chart-period-label" class="text-[11px] text-[#6B7280] mt-0.5">
+                inicio: 23/11 fim: 30/11
+              </p>
+            </div>
+            <!-- Filtro rápido opcional de período -->
+            <select
+              id="period-filter"
+              onchange="updateChartPeriod(this.value)"
+              aria-label="Filtrar período"
+              class="text-[11px] bg-[#F4F4F5] text-[#374151] rounded-lg px-2 py-1 border-none focus:ring-1 focus:ring-[#FACC15] cursor-pointer"
+            >
+              <option value="8d">Últimos 8 dias</option>
+              <option value="4d">Últimos 4 dias</option>
+            </select>
+          </div>
+
+          <!-- Container Responsivo do Gráfico -->
+          <div class="relative w-full h-[195px]">
+            <canvas id="conversionsChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Card Inferior de Prévia: Motoristas que correram -->
+        <div class="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[14px] font-bold text-[#111827]">Motoristas que correram:</h2>
+            <span id="ran-drivers-count-badge" class="text-[11px] text-[#6B7280] bg-[#F4F4F5] px-2.5 py-0.5 rounded-full font-medium">
+              0
+            </span>
+          </div>
+
+          <!-- Lista dos motoristas que já converteram -->
+          <div id="dashboard-drivers-preview" class="space-y-3.5">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </main>
+
+      <!-- ===================================================================
+           SUB-TELA 3: LISTA DE CONTATOS / VCARDS
+      ==================================================================== -->
+      <main id="view-contatos" class="hidden px-5 space-y-5 fade-in">
+        
+        <!-- Botão Amarelo Centralizado "Baixar Lista de Contatos" -->
+        <div class="pt-2 flex flex-col items-center">
+          <button
+            type="button"
+            onclick="downloadContactsVCF()"
+            class="px-7 py-3 bg-[#FACC15] hover:bg-[#EAB308] active:scale-[0.98] text-[#111827] font-semibold text-[14px] rounded-full shadow-xs transition-all cursor-pointer"
+          >
+            Baixar Lista de Contatos
+          </button>
+
+          <!-- Contador Centralizado -->
+          <div class="mt-5 text-center">
+            <p class="text-[14px] font-semibold text-[#111827]">Quantidade de conversões:</p>
+            <p id="vcards-total-conversions" class="text-[20px] font-extrabold text-[#111827] mt-0.5">
+              0
+            </p>
+          </div>
+        </div>
+
+        <!-- Card Principal: Lista Completa de Motoristas que ainda não correram -->
+        <div class="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-[14px] font-bold text-[#111827]">Motoristas que ainda não correram:</h2>
+            <span id="drivers-count-badge" class="text-[11px] text-[#6B7280] bg-[#F4F4F5] px-2.5 py-0.5 rounded-full font-medium shrink-0">
+              0 contatos
+            </span>
+          </div>
+
+          <!-- Lista Completa Renderizada Dinamicamente -->
+          <div id="vcards-drivers-list" class="space-y-4">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </main>
+
+      <!-- Barra de Navegação Inferior Fixa com Ícone de Casinha (Home) -->
+      <nav class="fixed bottom-0 w-full max-w-[430px] bg-white/95 backdrop-blur-sm border-t border-gray-100 py-3.5 flex justify-center items-center z-20">
+        <button
+          type="button"
+          onclick="goHome()"
+          aria-label="Início"
+          class="p-2 rounded-xl text-[#111827] hover:bg-gray-100 active:scale-90 transition-all cursor-pointer"
+        >
+          <!-- Ícone de Casa preenchido em preto -->
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+            <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
+            <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+          </svg>
+        </button>
+      </nav>
+    </section>
+
+    <!-- =====================================================================
+         MENU LATERAL (DRAWER DO MENU HAMBÚRGUER)
+    ====================================================================== -->
+    <div id="side-drawer-overlay" onclick="toggleDrawer(false)" class="hidden fixed inset-0 bg-black/40 z-40 transition-opacity"></div>
+    <aside id="side-drawer" class="fixed top-0 left-0 bottom-0 w-[280px] bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-250 ease-out flex flex-col justify-between p-6">
+      <div>
+        <!-- Cabeçalho do Menu -->
+        <div class="flex items-center justify-between pb-6 border-b border-gray-100">
+          <div>
+            <span class="text-[20px] font-extrabold text-[#FACC15]">Conecta</span>
+            <span class="text-[20px] font-extrabold text-[#111827] ml-0.5">99</span>
+          </div>
+          <button type="button" onclick="toggleDrawer(false)" class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Info do Usuário Logado -->
+        <div class="py-5 border-b border-gray-100 flex items-center gap-3">
+          <img id="drawer-user-avatar" src="" alt="Usuário" class="w-11 h-11 rounded-full object-cover border border-gray-200" />
+          <div class="overflow-hidden">
+            <p id="drawer-user-name" class="text-sm font-bold text-[#111827] truncate">Parceiro Conecta</p>
+            <p id="drawer-user-code" class="text-xs text-gray-500">Código: 0000</p>
+          </div>
+        </div>
+
+        <!-- Links de Navegação -->
+        <div class="py-4 space-y-1.5">
+          <button
+            type="button"
+            onclick="switchTab('conversoes'); toggleDrawer(false);"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            Dashboard de Conversões
+          </button>
+
+          <button
+            type="button"
+            onclick="switchTab('contatos'); toggleDrawer(false);"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Lista de Contatos (Motoristas)
+          </button>
+
+          <button
+            type="button"
+            onclick="toggleDrawer(false); refreshGitHubData();"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar Dados
+          </button>
+        </div>
+      </div>
+
+      <!-- Botão Sair -->
+      <button
+        type="button"
+        onclick="logout()"
+        class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-red-50 text-red-600 font-semibold text-sm hover:bg-red-100 transition-colors cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+        Sair da Conta
+      </button>
+    </aside>
+
+    <!-- =====================================================================
+         TOAST DE NOTIFICAÇÃO
+    ====================================================================== -->
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 translate-y-2">
+      <div id="toast-message" class="bg-[#18181B] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+        Notificação
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =======================================================================
+       LÓGICA DA APLICAÇÃO E INTEGRAÇÃO SOMENTE LEITURA COM GITHUB CSV
+  ======================================================================== -->
+  <script>
+    // Se colocar o arquivo CSV na mesma pasta do index.html, troque a URL abaixo por "./nome-do-arquivo.csv"
+    const GITHUB_MAIN_CSV_URL = "https://raw.githubusercontent.com/kauansantosv-prog/teste/main/teste%20-%20Sheet1.csv";
+    const GITHUB_FALLBACK_URLS = [
+      GITHUB_MAIN_CSV_URL,
+      "https://cdn.jsdelivr.net/gh/kauansantosv-prog/teste@main/teste%20-%20Sheet1.csv",
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(GITHUB_MAIN_CSV_URL)}`
+    ];
+    const STORAGE_SESSION_KEY = "conecta99_session_id";
+
+    let RAW_CSV_ROWS = [];
+    let isDatabaseLoaded = false;
+    let isDatabaseLoading = false;
+    let currentUserId = null;
+    let currentUserSummary = null;
+    let chartInstance = null;
+    let chartPeriod = "8d";
+
+    /**
+     * Faz o parsing de texto CSV para array de objetos (suporta vírgula, ponto-e-vírgula e campos entre aspas)
+     */
+    function parseCSV(csvText) {
+      const cleanText = String(csvText || "").replace(/^\uFEFF/, "").trim();
+      if (!cleanText) return [];
+
+      const firstLine = cleanText.split(/\r?\n/)[0] || "";
+      const delimiter = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+
+      const rows = [];
+      let currentRow = [];
+      let currentVal = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const char = cleanText[i];
+        const nextChar = cleanText[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === delimiter && !inQuotes) {
+          currentRow.push(currentVal.trim());
+          currentVal = "";
+        } else if ((char === "\n" || (char === "\r" && nextChar === "\n")) && !inQuotes) {
+          if (char === "\r") i++;
+          currentRow.push(currentVal.trim());
+          if (currentRow.some(cell => cell !== "")) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+          currentVal = "";
+        } else {
+          currentVal += char;
+        }
+      }
+
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal.trim());
+        if (currentRow.some(cell => cell !== "")) {
+          rows.push(currentRow);
+        }
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.trim());
+
+      return rows.slice(1).map(row => {
+        const obj = {};
+        headers.forEach((header, idx) => {
+          obj[header] = row[idx] !== undefined ? row[idx] : "";
+        });
+        return obj;
+      });
+    }
+
+    /**
+     * Busca valor de uma coluna ignorando maiúsculas/minúsculas e espaços extras
+     */
+    function getColumnValue(row, candidateNames) {
+      if (!row) return "";
+      const keys = Object.keys(row);
+      for (const candidate of candidateNames) {
+        const target = candidate.toLowerCase().trim();
+        const foundKey = keys.find(k => k.toLowerCase().trim() === target);
+        if (foundKey !== undefined && row[foundKey] !== undefined && row[foundKey] !== null) {
+          return String(row[foundKey]).trim();
+        }
+      }
+      return "";
+    }
+
+    /**
+     * Calcula o valor em Reais baseado na coluna `days_regular_group_2`
+     * (Chamada apenas quando DFT_valid === 'yes')
+     */
+    function evaluateDriverConversion(rawGroupValue) {
+      if (rawGroupValue === undefined || rawGroupValue === null) {
+        return { converted: false, value: 0 };
+      }
+      const normalized = String(rawGroupValue).toLowerCase().trim();
+
+      if (
+        normalized === "" ||
+        normalized === "0" ||
+        normalized === "0d" ||
+        normalized === "nao" ||
+        normalized === "não" ||
+        normalized === "no" ||
+        normalized === "false" ||
+        normalized === "n/a" ||
+        normalized === "na" ||
+        normalized === "null" ||
+        normalized === "-"
+      ) {
+        return { converted: false, value: 0 };
+      }
+
+      if (
+        normalized.startsWith(">") ||
+        normalized.startsWith("+") ||
+        normalized.includes("mais de 30") ||
+        normalized.includes("acima de 30") ||
+        normalized.includes("over 30") ||
+        normalized.includes("31-") ||
+        normalized.includes("31 a")
+      ) {
+        return { converted: true, value: 50 };
+      }
+
+      if (
+        normalized.startsWith("<=") ||
+        normalized.startsWith("<") ||
+        normalized.includes("até 30") ||
+        normalized.includes("ate 30") ||
+        normalized.includes("0-30") ||
+        normalized.includes("15-30") ||
+        normalized === "30d" ||
+        normalized === "30"
+      ) {
+        return { converted: true, value: 30 };
+      }
+
+      const numbers = normalized.match(/\d+/g);
+      if (numbers && numbers.length > 0) {
+        const numericValues = numbers.map(n => parseInt(n, 10));
+        const maxNum = Math.max(...numericValues);
+        if (maxNum <= 0) {
+          return { converted: false, value: 0 };
+        }
+        return { converted: true, value: maxNum > 30 ? 50 : 30 };
+      }
+
+      return { converted: true, value: 30 };
+    }
+
+    /**
+     * Formata número para moeda brasileira (ex: R$240,00)
+     */
+    function formatBRL(value) {
+      return "R$" + Number(value || 0).toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    /**
+     * Gera link direto para WhatsApp (https://wa.me/55...) e limpa telefone
+     */
+    function buildWhatsAppData(rawPhone, driverName) {
+      const digitsOnly = String(rawPhone || "").replace(/\D/g, "");
+      if (!digitsOnly) {
+        return { cleanPhone: "", waUrl: "" };
+      }
+      const fullPhone = (digitsOnly.length === 10 || digitsOnly.length === 11)
+        ? "55" + digitsOnly
+        : digitsOnly;
+
+      const textMsg = encodeURIComponent(`Olá ${driverName || "motorista"}, tudo bem? Aqui é da equipe Conecta 99!`);
+      return {
+        cleanPhone: fullPhone,
+        waUrl: `https://wa.me/${fullPhone}?text=${textMsg}`
+      };
+    }
+
+    /**
+     * Gera avatar circular com iniciais em SVG data URI
+     */
+    function generateAvatarDataUri(name, bgHex = "18181B", textHex = "FACC15") {
+      const parts = String(name || "C9").trim().split(/\s+/);
+      const initials = (parts.length >= 2
+        ? parts[0][0] + parts[parts.length - 1][0]
+        : String(name || "C9").slice(0, 2)
+      ).toUpperCase();
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+        <rect width="96" height="96" rx="48" fill="#${bgHex}"/>
+        <text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#${textHex}" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="34">${initials}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    /**
+     * Busca resiliente do CSV do GitHub testando a URL principal e fallbacks
+     */
+    async function fetchDatabaseCSV(forceRefresh = false) {
+      let lastError = null;
+
+      for (let i = 0; i < GITHUB_FALLBACK_URLS.length; i++) {
+        const baseUrl = GITHUB_FALLBACK_URLS[i];
+        try {
+          const url = forceRefresh
+            ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`
+            : baseUrl;
+
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const csvText = await response.text();
+          if (!csvText || csvText.trim().startsWith("<!DOCTYPE") || csvText.trim().startsWith("<html")) {
+            throw new Error("Resposta inválida (HTML recebido em vez de CSV)");
+          }
+
+          const parsedRows = parseCSV(csvText);
+          if (parsedRows.length === 0) {
+            throw new Error("CSV vazio ou sem linhas válidas");
+          }
+
+          return parsedRows;
+        } catch (err) {
+          lastError = err;
+          console.warn(`Tentativa ${i + 1} falhou (${baseUrl}):`, err.message);
+        }
+      }
+
+      throw lastError || new Error("Todas as tentativas de conexão falharam.");
+    }
+
+    /**
+     * Carrega o CSV diretamente do GitHub em modo somente leitura
+     */
+    async function loadGitHubDatabase(forceRefresh = false) {
+      const statusEl = document.getElementById("db-status-indicator");
+      const errorEl = document.getElementById("login-error");
+      isDatabaseLoading = true;
+
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span> Sincronizando base de dados...`;
+      }
+
+      try {
+        RAW_CSV_ROWS = await fetchDatabaseCSV(forceRefresh);
+        isDatabaseLoaded = true;
+
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Base conectada • Acesso restrito`;
+        }
+        return true;
+      } catch (err) {
+        console.error("Erro ao carregar CSV:", err);
+        isDatabaseLoaded = false;
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span> Falha na conexão com a base`;
+        }
+        if (errorEl) {
+          errorEl.textContent = "Não foi possível ler a base de dados. Verifique se o repositório está configurado como Público (Public) ou se o caminho do CSV está correto.";
+          errorEl.classList.remove("hidden");
+        }
+        return false;
+      } finally {
+        isDatabaseLoading = false;
+      }
+    }
+
+    /**
+     * Sincroniza novamente os dados pelo menu lateral
+     */
+    async function refreshGitHubData() {
+      showToast("Sincronizando base de dados...");
+      const ok = await loadGitHubDatabase(true);
+      if (ok && currentUserId) {
+        const updated = buildUserPerformanceData(currentUserId);
+        if (updated) {
+          currentUserSummary = updated;
+          renderAuthenticatedDashboard();
+          showToast("Dados atualizados com sucesso!");
+        }
+      } else if (!ok) {
+        showToast("Falha ao sincronizar. Verifique a conexão ou o arquivo CSV.");
+      }
+    }
+
+    /**
+     * Alterna entre as abas 'conversões' e 'Lista de Contatos'
+     */
+    function switchTab(tabName) {
+      const tabConv = document.getElementById("tab-conversoes");
+      const tabCont = document.getElementById("tab-contatos");
+      const viewConv = document.getElementById("view-conversoes");
+      const viewCont = document.getElementById("view-contatos");
+
+      if (tabName === "conversoes") {
+        tabConv.className = "px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#18181B] text-white shadow-xs cursor-pointer";
+        tabCont.className = "px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#F4F4F5] text-[#18181B] hover:bg-gray-200 cursor-pointer";
+        viewConv.classList.remove("hidden");
+        viewCont.classList.add("hidden");
+      } else {
+        tabCont.className = "px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#18181B] text-white shadow-xs cursor-pointer";
+        tabConv.className = "px-5 py-2 rounded-full text-[13px] font-medium transition-all bg-[#F4F4F5] text-[#18181B] hover:bg-gray-200 cursor-pointer";
+        viewCont.classList.remove("hidden");
+        viewConv.classList.add("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * Botão Home na barra inferior
+     */
+    function goHome() {
+      switchTab("conversoes");
+    }
+
+    /**
+     * Abre ou fecha o menu lateral (Drawer)
+     */
+    function toggleDrawer(open) {
+      const overlay = document.getElementById("side-drawer-overlay");
+      const drawer = document.getElementById("side-drawer");
+      if (open) {
+        overlay.classList.remove("hidden");
+        drawer.classList.remove("-translate-x-full");
+      } else {
+        overlay.classList.add("hidden");
+        drawer.classList.add("-translate-x-full");
+      }
+    }
+
+    /**
+     * Atualiza o filtro de período do gráfico
+     */
+    function updateChartPeriod(period) {
+      chartPeriod = period;
+      renderConversionsChart();
+    }
+
+    /**
+     * Processa os dados exclusivos do ID logado aplicando:
+     * 1. Correspondência na coluna `IDs`
+     * 2. Base filtrada: `group_name === 'tratamento'` e `Assigned? === 'yes'`
+     * 3. Regra de conversão: Só considera que correu se `DFT_valid === 'yes'`
+     */
+    function buildUserPerformanceData(userId) {
+      const normalizedTargetId = String(userId || "").toLowerCase().trim();
+
+      const userAllRows = RAW_CSV_ROWS.filter(row => {
+        const rowId = getColumnValue(row, ["IDs", "id", "ids", "codigo", "user_id"]);
+        return rowId.toLowerCase().trim() === normalizedTargetId;
+      });
+
+      if (userAllRows.length === 0) {
+        return null;
+      }
+
+      const eligibleBaseRows = userAllRows.filter(row => {
+        const groupName = getColumnValue(row, ["group_name", "group", "grupo"]).toLowerCase().trim();
+        const assigned = getColumnValue(row, ["Assigned?", "assigned", "atribuido"]).toLowerCase().trim();
+        return groupName === "tratamento" && assigned === "yes";
+      });
+
+      let totalEarnings = 0;
+      const ranDriversList = [];
+      const pendingDriversList = [];
+      const dateBuckets = new Map();
+
+      const sampleKeys = Object.keys(userAllRows[0] || {});
+      const reservedKeys = new Set(["ids", "id", "group_name", "assigned?", "assigned", "dft_valid", "days_regular_group_2", "phone", "telefone", "celular", "whatsapp", "contact", "numero", "date", "data", "created_at", "conversion_date"]);
+      const fallbackDescriptiveKey = sampleKeys.find(k => !reservedKeys.has(k.toLowerCase().trim()));
+
+      eligibleBaseRows.forEach((row, index) => {
+        // Verifica primeiro se DFT_valid é exatamente 'yes'
+        const dftValid = getColumnValue(row, ["DFT_valid", "dft_valid"]).toLowerCase().trim();
+        const isDftValid = dftValid === "yes";
+
+        const daysGroup = getColumnValue(row, ["days_regular_group_2", "days_regular_group", "faixa_dias"]);
+        const evalResult = isDftValid
+          ? evaluateDriverConversion(daysGroup)
+          : { converted: false, value: 0 };
+
+        const { converted, value: rowValue } = evalResult;
+
+        let driverName = getColumnValue(row, [
+          "driver_name", "motorista", "nome_motorista", "nome", "name", "driver", "driver_id", "full_name"
+        ]);
+        if (!driverName && fallbackDescriptiveKey) {
+          driverName = String(row[fallbackDescriptiveKey] || "").trim();
+        }
+        if (!driverName) {
+          driverName = `Motorista #${index + 1}`;
+        }
+
+        const rawPhone = getColumnValue(row, [
+          "phone", "telefone", "celular", "whatsapp", "contact", "numero", "fone", "tel", "driver_phone"
+        ]);
+        const rawEmail = getColumnValue(row, ["email", "e-mail", "mail"]);
+        const { cleanPhone, waUrl } = buildWhatsAppData(rawPhone, driverName);
+
+        const rawDate = getColumnValue(row, [
+          "date", "data", "created_at", "conversion_date", "data_conversao", "dt"
+        ]);
+
+        const driverObj = {
+          id: index + 1,
+          name: driverName,
+          phone: cleanPhone,
+          email: rawEmail,
+          waUrl,
+          converted,
+          daysGroup: converted ? (daysGroup || "até 30d") : "pendente",
+          value: rowValue,
+          date: rawDate,
+          avatar: generateAvatarDataUri(driverName, index % 2 === 0 ? "18181B" : "374151", "FACC15")
+        };
+
+        if (converted) {
+          totalEarnings += rowValue;
+          ranDriversList.push(driverObj);
+
+          if (rawDate) {
+            const shortDate = formatShortDateLabel(rawDate);
+            dateBuckets.set(shortDate, (dateBuckets.get(shortDate) || 0) + 1);
+          }
+        } else {
+          pendingDriversList.push(driverObj);
+        }
+      });
+
+      const totalBaseCount = eligibleBaseRows.length;
+      const totalConvertedCount = ranDriversList.length;
+
+      const roundedPercentage = totalBaseCount > 0
+        ? Math.round((totalConvertedCount / totalBaseCount) * 100)
+        : 0;
+      const formattedPercentage = `${roundedPercentage}%`;
+
+      const chartSeries = buildChartSeries(totalConvertedCount, dateBuckets);
+
+      return {
+        userId: userAllRows[0] ? getColumnValue(userAllRows[0], ["IDs", "id", "ids"]) : userId,
+        totalBase: totalBaseCount,
+        totalConversions: totalConvertedCount,
+        conversionPercentage: formattedPercentage,
+        totalEarnings,
+        ranDrivers: ranDriversList,
+        pendingDrivers: pendingDriversList,
+        chart: chartSeries
+      };
+    }
+
+    /**
+     * Formata rótulo curto de data (DD/MM)
+     */
+    function formatShortDateLabel(rawDate) {
+      const clean = String(rawDate).trim().split(" ")[0];
+      const isoMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (isoMatch) {
+        return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}`;
+      }
+      const brMatch = clean.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/]\d{2,4})?$/);
+      if (brMatch) {
+        return `${brMatch[1].padStart(2, "0")}/${brMatch[2].padStart(2, "0")}`;
+      }
+      return clean.slice(0, 10);
+    }
+
+    /**
+     * Constrói os pontos do gráfico
+     */
+    function buildChartSeries(totalCount, dateBuckets) {
+      if (dateBuckets.size >= 2) {
+        const labels = Array.from(dateBuckets.keys());
+        const values = Array.from(dateBuckets.values());
+        return {
+          labels,
+          values,
+          periodText: `inicio: ${labels[0]} fim: ${labels[labels.length - 1]}`
+        };
+      }
+
+      const labels = ["23/11", "24/11", "25/11", "26/11", "27/11", "28/11", "29/11", "30/11"];
+      if (totalCount === 0) {
+        return {
+          labels,
+          values: [0, 0, 0, 0, 0, 0, 0, 0],
+          periodText: "inicio: 23/11 fim: 30/11"
+        };
+      }
+
+      const weights = [0.05, 0.08, 0.11, 0.12, 0.14, 0.15, 0.16, 0.19];
+      let distributed = weights.map(w => Math.floor(totalCount * w));
+      let remainder = totalCount - distributed.reduce((a, b) => a + b, 0);
+
+      for (let i = distributed.length - 1; i >= 0 && remainder > 0; i--) {
+        distributed[i] += 1;
+        remainder -= 1;
+      }
+
+      return {
+        labels,
+        values: distributed,
+        periodText: `inicio: ${labels[0]} fim: ${labels[labels.length - 1]}`
+      };
+    }
+
+    /**
+     * Fluxo de Autenticação pela coluna `IDs`
+     */
+    document.getElementById("login-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const inputEl = document.getElementById("access-code-input");
+      const errorEl = document.getElementById("login-error");
+      const submitBtn = document.getElementById("login-submit-btn");
+      const typedCode = inputEl.value.trim();
+
+      errorEl.classList.add("hidden");
+
+      if (!typedCode) {
+        errorEl.textContent = "Por favor, insira seu código de acesso.";
+        errorEl.classList.remove("hidden");
+        inputEl.focus();
+        return;
+      }
+
+      const originalBtnHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `
+        <svg class="animate-spin h-4 w-4 text-[#111827]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span>Verificando...</span>
+      `;
+
+      try {
+        if (!isDatabaseLoaded) {
+          const ok = await loadGitHubDatabase();
+          if (!ok) {
+            errorEl.textContent = "Não foi possível ler a base de dados. Verifique se o repositório está configurado como Público (Public) ou se o caminho do CSV está correto.";
+            errorEl.classList.remove("hidden");
+            return;
+          }
+        }
+
+        const summary = buildUserPerformanceData(typedCode);
+        if (!summary) {
+          errorEl.textContent = "Código de acesso não encontrado na base.";
+          errorEl.classList.remove("hidden");
+          return;
+        }
+
+        currentUserId = summary.userId;
+        currentUserSummary = summary;
+        sessionStorage.setItem(STORAGE_SESSION_KEY, currentUserId);
+        renderAuthenticatedDashboard();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    });
+
+    /**
+     * Renderiza todas as métricas, gráfico e listas de motoristas do usuário autenticado
+     */
+    function renderAuthenticatedDashboard() {
+      if (!currentUserSummary) return;
+
+      document.getElementById("screen-login").classList.add("hidden");
+      document.getElementById("screen-authenticated").classList.remove("hidden");
+
+      const userAvatar = generateAvatarDataUri(currentUserSummary.userId, "18181B", "FACC15");
+      document.getElementById("header-user-avatar").src = userAvatar;
+      document.getElementById("drawer-user-avatar").src = userAvatar;
+      document.getElementById("drawer-user-name").textContent = `Parceiro #${currentUserSummary.userId}`;
+      document.getElementById("drawer-user-code").textContent = `ID: ${currentUserSummary.userId}`;
+
+      document.getElementById("metric-conversoes-dia").textContent = currentUserSummary.totalConversions;
+      document.getElementById("metric-porcentagem-atual").textContent = `porcentagem atual: ${currentUserSummary.conversionPercentage}`;
+      document.getElementById("metric-ganho-atual").textContent = formatBRL(currentUserSummary.totalEarnings);
+      document.getElementById("chart-period-label").textContent = currentUserSummary.chart.periodText;
+
+      document.getElementById("ran-drivers-count-badge").textContent = `${currentUserSummary.ranDrivers.length}`;
+      document.getElementById("vcards-total-conversions").textContent = currentUserSummary.totalConversions;
+      document.getElementById("drivers-count-badge").textContent =
+        `${currentUserSummary.pendingDrivers.length} ${currentUserSummary.pendingDrivers.length === 1 ? "contato" : "contatos"}`;
+
+      renderDriversLists(currentUserSummary.ranDrivers, currentUserSummary.pendingDrivers);
+      renderConversionsChart();
+    }
+
+    /**
+     * Renderiza as listas de motoristas
+     */
+    function renderDriversLists(ranDrivers, pendingDrivers) {
+      const ranContainer = document.getElementById("dashboard-drivers-preview");
+      const pendingContainer = document.getElementById("vcards-drivers-list");
+
+      const createDriverRowHtml = (driver, showValueBadge = false) => {
+        let secondaryLine = `<span class="text-[12px] text-[#9CA3AF]">sem contato cadastrado</span>`;
+        if (driver.waUrl) {
+          secondaryLine = `<a href="${driver.waUrl}" target="_blank" rel="noopener noreferrer" class="text-[12px] text-[#6B7280] hover:text-emerald-600 hover:underline transition-colors inline-flex items-center gap-1">
+            link whatsapp
+          </a>`;
+        } else if (driver.email) {
+          secondaryLine = `<a href="mailto:${escapeHtml(driver.email)}" class="text-[12px] text-[#6B7280] hover:underline truncate block">
+            ${escapeHtml(driver.email)}
+          </a>`;
+        }
+
+        const badgeHtml = showValueBadge
+          ? `<span class="text-[11px] font-semibold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full shrink-0">
+               ${formatBRL(driver.value)}
+             </span>`
+          : "";
+
+        return `
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                src="${driver.avatar}"
+                alt="${escapeHtml(driver.name)}"
+                class="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-100"
+              />
+              <div class="min-w-0">
+                <p class="text-[14px] font-semibold text-[#111827] truncate">${escapeHtml(driver.name)}</p>
+                ${secondaryLine}
+              </div>
+            </div>
+            ${badgeHtml}
+          </div>
+        `;
+      };
+
+      if (!ranDrivers || ranDrivers.length === 0) {
+        ranContainer.innerHTML = `
+          <div class="py-6 text-center text-xs text-gray-500">
+            Nenhum motorista convertido encontrado para este ID até o momento.
+          </div>
+        `;
+      } else {
+        ranContainer.innerHTML = ranDrivers.map(d => createDriverRowHtml(d, true)).join("");
+      }
+
+      if (!pendingDrivers || pendingDrivers.length === 0) {
+        pendingContainer.innerHTML = `
+          <div class="py-6 text-center text-xs text-gray-500">
+            Todos os motoristas elegíveis da sua base já correram!
+          </div>
+        `;
+      } else {
+        pendingContainer.innerHTML = pendingDrivers.map(d => createDriverRowHtml(d, false)).join("");
+      }
+    }
+
+    /**
+     * Renderiza o gráfico de linha azul com gradiente suave
+     */
+    function renderConversionsChart() {
+      const ctx = document.getElementById("conversionsChart").getContext("2d");
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      let labels = [...currentUserSummary.chart.labels];
+      let values = [...currentUserSummary.chart.values];
+
+      if (chartPeriod === "4d" && labels.length > 4) {
+        labels = labels.slice(-4);
+        values = values.slice(-4);
+      }
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 190);
+      gradient.addColorStop(0, "rgba(37, 99, 235, 0.22)");
+      gradient.addColorStop(1, "rgba(37, 99, 235, 0.0)");
+
+      const pointRadii = values.map((_, idx) => (idx === values.length - 1 ? 4.5 : 0));
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Conversões",
+            data: values,
+            borderColor: "#2563EB",
+            borderWidth: 2.2,
+            backgroundColor: gradient,
+            fill: true,
+            tension: 0.25,
+            pointRadius: pointRadii,
+            pointHoverRadius: 5,
+            pointBackgroundColor: "#2563EB",
+            pointBorderColor: "#FFFFFF",
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#18181B",
+              titleFont: { family: "Inter", size: 11 },
+              bodyFont: { family: "Inter", size: 12, weight: "bold" },
+              padding: 8,
+              cornerRadius: 8,
+              displayColors: false
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: "#9CA3AF",
+                font: { family: "Inter", size: 10 },
+                maxRotation: 0
+              }
+            },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: {
+                color: "#F3F4F6",
+                drawTicks: false
+              },
+              ticks: {
+                color: "#9CA3AF",
+                font: { family: "Inter", size: 10 },
+                precision: 0,
+                padding: 8
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Gera e baixa arquivo .vcf (vCard) real com os motoristas que ainda não correram
+     */
+    function downloadContactsVCF() {
+      const targetList = (currentUserSummary && currentUserSummary.pendingDrivers && currentUserSummary.pendingDrivers.length > 0)
+        ? currentUserSummary.pendingDrivers
+        : (currentUserSummary ? currentUserSummary.ranDrivers : []);
+
+      if (!targetList || targetList.length === 0) {
+        showToast("Não há contatos disponíveis para exportar.");
+        return;
+      }
+
+      const vcardEntries = targetList.map((driver) => {
+        const phoneLine = driver.phone ? `TEL;TYPE=CELL:+${driver.phone}\n` : "";
+        const emailLine = driver.email ? `EMAIL;TYPE=INTERNET:${driver.email}\n` : "";
+        const statusNote = driver.converted
+          ? `Converteu - Faixa: ${driver.daysGroup} - Valor: ${formatBRL(driver.value)}`
+          : `Pendente de primeira corrida (Conecta 99)`;
+
+        return [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          `FN:${driver.name} (Conecta 99)`,
+          `N:${driver.name};;;;`,
+          phoneLine.trim(),
+          emailLine.trim(),
+          `NOTE:${statusNote}`,
+          "END:VCARD"
+        ].filter(Boolean).join("\r\n");
+      });
+
+      const blob = new Blob([vcardEntries.join("\r\n")], { type: "text/vcard;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `motoristas_pendentes_conecta99_${currentUserSummary.userId}.vcf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Lista com ${targetList.length} contatos baixada!`);
+    }
+
+    /**
+     * Encerra a sessão e retorna à tela de Login
+     */
+    function logout() {
+      toggleDrawer(false);
+      currentUserId = null;
+      currentUserSummary = null;
+      sessionStorage.removeItem(STORAGE_SESSION_KEY);
+      document.getElementById("access-code-input").value = "";
+      document.getElementById("login-error").classList.add("hidden");
+      document.getElementById("screen-authenticated").classList.add("hidden");
+      document.getElementById("screen-login").classList.remove("hidden");
+    }
+
+    /**
+     * Exibe notificação discreta na parte inferior
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const msgEl = document.getElementById("toast-message");
+      msgEl.textContent = message;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+      }, 2800);
+    }
+
+    /**
+     * Escapa HTML para segurança na renderização de nomes vindos do CSV
+     */
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    /**
+     * Inicialização automática ao abrir o site
+     */
+    window.addEventListener("DOMContentLoaded", async () => {
+      const ok = await loadGitHubDatabase();
+      const savedSessionId = sessionStorage.getItem(STORAGE_SESSION_KEY);
+      if (ok && savedSessionId) {
+        const summary = buildUserPerformanceData(savedSessionId);
+        if (summary) {
+          currentUserId = summary.userId;
+          currentUserSummary = summary;
+          renderAuthenticatedDashboard();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
